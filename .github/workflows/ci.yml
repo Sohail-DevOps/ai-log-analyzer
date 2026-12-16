@@ -16,20 +16,48 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest
 
-  build-and-push:
+  build:
     needs: test
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: log-analyzer:latest
+          outputs: type=docker,dest=/tmp/log-analyzer.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: log-analyzer-image
+          path: /tmp/log-analyzer.tar
+          retention-days: 1
+
+  push:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: log-analyzer-image
+          path: /tmp
+      - name: Load image
+        run: docker load --input /tmp/log-analyzer.tar
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/log-analyzer:latest
+      - name: Tag and push image
+        run: |
+          docker tag log-analyzer:latest ${{ secrets.DOCKERHUB_USERNAME }}/log-analyzer:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/log-analyzer:latest
+
+  deploy:
+    needs: push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
       - name: Trigger Render deploy
         run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"

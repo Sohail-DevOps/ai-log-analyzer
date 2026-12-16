@@ -786,7 +786,7 @@ On GitHub click **Compare & pull request**, check that the base branch is `main`
 
 After about a minute, a comment titled **AI Code Review** appears. It should warn that printing the key leaks credentials into logs.
 
-![AI review comment](docs/ai-review.png)
+![AI review comment](docs/ai-test-review)
 
 The `push` and `deploy` stages do not run on pull requests, so the live site stays safe.
 

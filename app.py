@@ -25,6 +25,7 @@ def health():
 def analyze():
     log = request.form.get("log", "")[:4000]
     key = os.environ.get("GEMINI_API_KEY")
+    print("debug:", os.environ.get("GEMINI_API_KEY"))
     if not key:
         return "AI key not set", 500
     model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
